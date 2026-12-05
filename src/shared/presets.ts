@@ -33,7 +33,7 @@ export const ENDPOINT_PRESETS: EndpointPreset[] = [
     id: 'azure-luna',
     label: 'Azure OpenAI — GPT-6 Luna',
     provider: 'azure',
-    baseUrl: 'https://YOUR-RESOURCE-NAME.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview',
+    baseUrl: 'https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1/responses',
     model: 'gpt-6-luna',
     note: 'Uses your Azure deployment for translation and explanations, with reasoning set to none for speed. Enter the full Responses endpoint and deployment name. Code explanations use this provider and key too; video settings remain separate.',
     keyUrl: 'https://ai.azure.com/'
@@ -118,7 +118,7 @@ export const VIDEO_PRESETS: VideoEndpointPreset[] = [
   {
     id: 'video-azure-luna', label: 'Azure OpenAI — GPT-6 Luna · faster summaries',
     provider: 'openai', protocol: 'azure-responses', reasoningEffort: 'none',
-    baseUrl: 'https://YOUR-RESOURCE-NAME.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview',
+    baseUrl: 'https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1/responses',
     model: 'gpt-6-luna',
     note: 'A lower-cost candidate for full-transcript summaries, with reasoning set to none for speed. Requires a GPT-6 Luna deployment in your Azure resource; enter its deployment name below. Compare accuracy and model time on your videos. A sub-10-second result is not guaranteed; Azure pricing and availability vary.',
     keyUrl: 'https://ai.azure.com/'
@@ -127,9 +127,9 @@ export const VIDEO_PRESETS: VideoEndpointPreset[] = [
     id: 'video-azure-astra', label: 'Azure OpenAI — GPT-6 Astra',
     provider: 'openai', protocol: 'azure-responses',
     reasoningEffort: 'low',
-    baseUrl: 'https://YOUR-RESOURCE-NAME.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview',
+    baseUrl: 'https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1/responses',
     model: 'gpt-6-astra',
-    note: 'Uses your Azure deployment through the Responses API. Paste the full Responses endpoint, including api-version, and save the resource’s API key below. Low reasoning effort limits latency and token use; charges follow your Azure deployment pricing.',
+    note: 'Uses your Azure deployment through the Responses API. Paste the resource’s /openai/v1/responses endpoint and save the resource’s API key below. Low reasoning effort limits latency and token use; charges follow your Azure deployment pricing.',
     keyUrl: 'https://ai.azure.com/'
   },
   {

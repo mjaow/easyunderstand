@@ -606,7 +606,7 @@ export function Settings(): React.ReactElement {
         <DraftInput
           label={azureEveryday ? 'Azure Responses endpoint' : 'Base URL'}
           value={config.llm.baseUrls[config.llm.provider] ?? ''}
-          hint={azureEveryday ? 'Paste the full URL ending in /openai/responses?api-version=…, from your Azure resource.' : 'Set by the preset. Only change it for a proxy or a local server.'}
+          hint={azureEveryday ? 'Paste your resource’s Responses URL, e.g. https://YOUR-RESOURCE.openai.azure.com/openai/v1/responses. Older /openai/responses?api-version=… URLs also work.' : 'Set by the preset. Only change it for a proxy or a local server.'}
           onCommit={(v) =>
             patch({
               llm: { ...config.llm, baseUrls: { ...config.llm.baseUrls, [config.llm.provider]: v } }
@@ -714,7 +714,7 @@ export function Settings(): React.ReactElement {
         </Field>}
         {config.llm.videoProvider && <>
           <DraftInput label={azureVideo ? 'Azure Responses endpoint' : 'Video API base URL'} value={config.llm.videoBaseUrl ?? ''}
-            hint={azureVideo ? 'Paste the full /openai/responses?api-version=… URL from Azure. Changing it requires saving the key again.' : 'Set by the provider preset. Changing the endpoint requires saving its key again.'}
+            hint={azureVideo ? 'Paste your resource’s /openai/v1/responses URL (older ?api-version=… URLs also work). Changing it requires saving the key again.' : 'Set by the provider preset. Changing the endpoint requires saving its key again.'}
             onCommit={v => patch({ llm: { ...config.llm, videoBaseUrl: v.trim() } })} />
           {config.llm.videoProvider !== 'ollama' && <Field label="Video API key"
             hint={videoKeySaved ? 'A dedicated key is saved for this endpoint. Paste a new key only to replace it.'

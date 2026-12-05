@@ -48,7 +48,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     baseUrls: {
       claude: 'https://api.anthropic.com',
       openai: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
-      azure: 'https://YOUR-RESOURCE-NAME.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview',
+      azure: 'https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1/responses',
       ollama: 'http://localhost:11434'
     },
     codeModel: '',
