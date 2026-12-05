@@ -123,6 +123,9 @@ if (VERIFY_CAPTURE) {
   app.quit()
 } else {
   app.on('second-instance', () => openSettings())
+  // Opening the already running app again (Spotlight, Finder, the Dock) reopens it
+  // rather than starting a second instance; show Settings so the launch is visible.
+  app.on('activate', () => openSettings())
   void app.whenReady().then(main)
 }
 
@@ -380,8 +383,7 @@ function openSettings(): void {
   if (IS_MACOS) app.focus({ steal: true })
 
   if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.show()
-    settingsWindow.focus()
+    bringToFront(settingsWindow)
     return
   }
 
@@ -407,6 +409,32 @@ function openSettings(): void {
   settingsWindow.on('closed', () => {
     settingsWindow = null
   })
+  bringToFront(settingsWindow)
+}
+
+/**
+ * Opened from Spotlight, the request arrives through a launcher that macOS has
+ * already deactivated, so it does not let this accessory app take focus: the
+ * window would open behind other apps, on another Space, or under a full-screen
+ * app. Briefly joining every Space at the top level brings it to the one in use.
+ */
+function bringToFront(win: BrowserWindow): void {
+  if (win.isMinimized()) win.restore()
+  if (IS_MACOS) {
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    win.setAlwaysOnTop(true, 'floating')
+  }
+  win.show()
+  win.moveTop()
+  win.focus()
+  if (IS_MACOS) {
+    setTimeout(() => {
+      if (win.isDestroyed()) return
+      win.setAlwaysOnTop(false)
+      win.setVisibleOnAllWorkspaces(false)
+      win.focus()
+    }, 300)
+  }
 }
 
 // --------------------------------------------------------------------- ipc
