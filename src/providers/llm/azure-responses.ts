@@ -1,36 +1,62 @@
-import { AzureOpenAI } from 'openai'
+import OpenAI, { AzureOpenAI } from 'openai'
 import type { ExplainRequest, VideoReasoningEffort } from '../../shared/types.js'
 import { outputBudget, systemPrompt, userPrompt } from '../../core/explain.js'
 import { OutputLimitError, ProviderError, SELECT_LESS, type GenerationRequest, type LlmProvider, type ProviderOptions } from './types.js'
 
-export function parseAzureResponsesEndpoint(value: string): { baseURL: string; apiVersion: string } {
+/**
+ * Azure serves the Responses API in two URL shapes:
+ *  - the v1 API, `/openai/v1/responses`, which Microsoft now recommends and which
+ *    takes no api-version (it never needs updating), and
+ *  - the dated API, `/openai/responses?api-version=…`, kept for older resources.
+ * `apiVersion` is undefined for the v1 API.
+ */
+export function parseAzureResponsesEndpoint(value: string): { baseURL: string; apiVersion?: string } {
   let url: URL
-  try { url = new URL(value) } catch {
-    throw new ProviderError('Enter the full Azure Responses endpoint, including ?api-version=… in the Azure provider settings.')
+  try { url = new URL(value.trim()) } catch {
+    throw new ProviderError('Enter the full Azure Responses endpoint, such as https://YOUR-RESOURCE.openai.azure.com/openai/v1/responses.')
   }
+  const path = url.pathname.replace(/\/$/, '')
   if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) ||
-      url.username || url.password || url.hash || url.pathname.replace(/\/$/, '') !== '/openai/responses') {
-    throw new ProviderError('Use an Azure Responses URL ending in /openai/responses?api-version=…. The resource root or Chat Completions URL is not sufficient.')
+      url.username || url.password || url.hash || (path !== '/openai/v1/responses' && path !== '/openai/responses')) {
+    throw new ProviderError('Use an Azure Responses URL ending in /openai/v1/responses (or /openai/responses?api-version=…). The resource root or Chat Completions URL is not sufficient.')
+  }
+  if (path === '/openai/v1/responses') {
+    if ([...url.searchParams.keys()].length > 0) {
+      throw new ProviderError('The Azure v1 endpoint takes no query parameters. Remove everything after /openai/v1/responses.')
+    }
+    return { baseURL: `${url.origin}/openai/v1` }
   }
   const versions = url.searchParams.getAll('api-version')
   if (versions.length !== 1 || !/^\d{4}-\d{2}-\d{2}(?:-preview)?$/.test(versions[0]) ||
       [...url.searchParams.keys()].some(key => key !== 'api-version')) {
-    throw new ProviderError('The Azure Responses endpoint needs exactly one api-version, for example 2025-04-01-preview.')
+    throw new ProviderError('The Azure Responses endpoint needs exactly one api-version, for example 2025-04-01-preview. Or use the /openai/v1/responses endpoint, which needs none.')
   }
   return { baseURL: `${url.origin}/openai`, apiVersion: versions[0] }
 }
 
-/** The Azure SDK supplies api-key authentication and preserves the API version. */
+/**
+ * Both URL shapes authenticate with the resource key in an `api-key` header, never
+ * as a bearer token, and never follow a redirect with the key attached.
+ */
+function azureClient(endpoint: { baseURL: string; apiVersion?: string }, apiKey: string, fetch?: typeof globalThis.fetch): OpenAI {
+  const common = { apiKey, organization: null, project: null, maxRetries: 0, timeout: 60000 }
+  if (endpoint.apiVersion) return new AzureOpenAI({ ...common, ...endpoint, fetch })
+  const send = fetch ?? globalThis.fetch
+  return new OpenAI({ ...common, baseURL: endpoint.baseURL,
+    defaultHeaders: { 'api-key': apiKey, Authorization: null },
+    fetch: (input, init) => send(input, { ...init, redirect: 'manual' }) })
+}
+
+/** Streams Azure Responses with the deployment name as the model. */
 export class AzureResponsesProvider implements LlmProvider {
   readonly id = 'azure' as const
   readonly label = 'Azure OpenAI'
-  private readonly client: AzureOpenAI
+  private readonly client: OpenAI
 
   constructor(private readonly opts: ProviderOptions & { reasoningEffort?: VideoReasoningEffort; fetch?: typeof globalThis.fetch }) {
     const endpoint = parseAzureResponsesEndpoint(opts.baseUrl ?? '')
     if (!opts.apiKey) throw new ProviderError('No Azure API key is saved.', 'Add the resource key in the settings for this Azure provider.')
-    this.client = new AzureOpenAI({ ...endpoint, apiKey: opts.apiKey,
-      organization: null, project: null, maxRetries: 0, timeout: 60000, fetch: opts.fetch })
+    this.client = azureClient(endpoint, opts.apiKey, opts.fetch)
   }
 
   async ping(signal: AbortSignal): Promise<void> {

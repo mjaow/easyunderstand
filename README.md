@@ -410,7 +410,8 @@ OpenAI SDK appends `/chat/completions`, so an OpenAI-style base URL must already
 `/v1`.
 
 For **Azure OpenAI — GPT-6 Luna**, enter your deployment name and the full endpoint
-ending in `/openai/responses?api-version=…`, then save the Azure resource key.
+ending in `/openai/v1/responses` (the older `/openai/responses?api-version=…` form
+also works), then save the Azure resource key.
 This provider uses Azure `api-key` authentication and reasoning effort `none`.
 The desktop app prepares an Azure connection at startup, when settings change, and
 every 30 seconds while running, without sending a prompt or making a model request.

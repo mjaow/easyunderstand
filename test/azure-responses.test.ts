@@ -157,12 +157,28 @@ describe('Azure Responses adapter', () => {
       baseURL: 'https://example.cognitiveservices.azure.com/openai', apiVersion: '2025-04-01-preview'
     })
   })
+  it('parses the Azure v1 endpoint without an api-version', () => {
+    expect(parseAzureResponsesEndpoint('https://junllm.services.ai.azure.com/openai/v1/responses')).toEqual({
+      baseURL: 'https://junllm.services.ai.azure.com/openai/v1' })
+    expect(parseAzureResponsesEndpoint(' https://example.openai.azure.com/openai/v1/responses/ ')).toEqual({
+      baseURL: 'https://example.openai.azure.com/openai/v1' })
+  })
+  it('sends v1 requests with api-key authentication and no api-version', async () => {
+    const v1 = endpoint.replace('/openai/responses?api-version=2025-04-01-preview', '/openai/v1/responses')
+    const provider = new AzureResponsesProvider({ apiKey: 'azure-v1-fixture-key', baseUrl: v1, model: 'gpt-6-luna' })
+    expect(JSON.parse(await generate(provider))).toMatchObject({ sources: [101] })
+    expect(calls).toHaveLength(1)
+    expect(calls[0]).toMatchObject({ path: '/openai/v1/responses', key: 'azure-v1-fixture-key', authorization: undefined,
+      body: { model: 'gpt-6-luna', stream: true, store: false } })
+  })
   it.each([
     'https://example.cognitiveservices.azure.com/',
     'https://example.cognitiveservices.azure.com/openai/deployments/test/chat/completions?api-version=2024-12-01-preview',
     'https://example.cognitiveservices.azure.com/openai/responses',
     'https://example.cognitiveservices.azure.com/openai/responses?api-version=wrong',
-    'https://example.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview&api-version=2024-12-01-preview'
+    'https://example.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview&api-version=2024-12-01-preview',
+    'https://example.openai.azure.com/openai/v1/chat/completions',
+    'https://example.openai.azure.com/openai/v1/responses?api-version=2025-04-01-preview'
   ])('rejects an ambiguous endpoint: %s', value => {
     expect(() => parseAzureResponsesEndpoint(value)).toThrow()
   })

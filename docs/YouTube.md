@@ -210,7 +210,8 @@ configuration:
   Choose only an effort supported by the underlying model. Deployment names are
   user-defined, so the app uses this setting explicitly rather than guessing.
 - **Azure Responses endpoint:** the full resource URL, for example
-  `https://YOUR-RESOURCE-NAME.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview`.
+  `https://YOUR-RESOURCE-NAME.openai.azure.com/openai/v1/responses`. The v1 API needs
+  no `api-version`; an older `/openai/responses?api-version=…` URL also works.
 - **Video API key:** your Azure resource key. The field starts empty. Save it here,
   then click **Test video model**. An existing Gemini or everyday key is not reused.
 
@@ -218,7 +219,7 @@ This integration uses the versioned **Responses API**: `instructions` + `input`,
 `max_output_tokens`, streamed response events and Azure's `api-key` header. A sample
 that calls `client.chat.completions.create(...)` uses a different API route/schema;
 do not paste its resource root or Chat Completions URL into the Responses field.
-The `api-version` in the URL is preserved rather than replaced with a demo's version.
+For an older dated URL, its `api-version` is preserved rather than replaced with a demo's version.
 The deployment name, not an assumed underlying model name, goes into `model`.
 
 Microsoft [lists GPT-6 Astra as supported by Azure Responses](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/responses?view=foundry-classic).
