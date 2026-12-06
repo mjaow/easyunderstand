@@ -362,13 +362,13 @@ Settings opens by itself the first time, since nothing works until step 1 is don
 
 | Gesture | Result |
 |---|---|
-| Select text, press `Ctrl+Alt+E` (`⌥E`) | Explain the selection |
+| Select text, press `Ctrl+Alt+E` (`⌥E`) | Explain the current selection, reusing any open popup |
 | Hover over a link title with no text selected, press `Ctrl+Alt+E` (`⌥E`) | Translate and explain the title |
 | Select text, press `Ctrl+Alt+R` (`⌥R`) | Refine writing in its original language |
 | Select text, press `Ctrl+Alt+S` (`⌥S`) | Summarize briefly in its original language |
 | Double-click a YouTube caption exposed by the page | Explain the current caption |
 | Double-click a line in the YouTube transcript panel | Explain that line |
-| `Esc`, or the shortcut again | Close the popup |
+| `Esc`, the close button, or the active Refine or Summarize shortcut again | Close the popup |
 | Select any words in the popup | Copies them — selecting *is* the copy |
 | Click **Copy refined text** | Copy the complete refinement, ready to paste |
 | Click **Copy summary** | Copy the complete summary |

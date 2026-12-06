@@ -17,7 +17,7 @@ import { createPopupWindow, hidePopup, resizePopup, hardenWebContents } from './
 import { registerHotkeys, unregisterHotkeys, bindingsFor, checkAvailability } from './hotkeys.js'
 import {
   synthesize,
-  toggleOrExplain,
+  explainSelection,
   toggleOrRefine,
   toggleOrSummarize,
   cancelInFlight,
@@ -276,7 +276,7 @@ function applyHotkeys(announce = true): void {
 
   const config = loadConfig()
   const result = registerHotkeys(
-    bindingsFor(config, { explain: toggleOrExplain, refine: toggleOrRefine, summarize: toggleOrSummarize })
+    bindingsFor(config, { explain: explainSelection, refine: toggleOrRefine, summarize: toggleOrSummarize })
   )
 
   // A reassignment is only useful if it sticks, so persist what actually bound —
@@ -363,7 +363,7 @@ function refreshTrayMenu(): void {
 
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: `Explain selection or hovered link  (${config.hotkeys.explain})`, click: () => toggleOrExplain() },
+      { label: `Explain selection or hovered link  (${config.hotkeys.explain})`, click: () => void explainSelection() },
       { label: `Refine selection  (${config.hotkeys.refine})`, click: () => toggleOrRefine() },
       { label: `Summarize selection  (${config.hotkeys.summarize})`, click: () => toggleOrSummarize() },
       { type: 'separator' },

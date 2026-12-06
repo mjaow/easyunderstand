@@ -37,7 +37,7 @@ vi.mock('../src/providers/llm/registry.js', () => ({
 }))
 vi.mock('../src/main/speech.js', () => ({ synthesize: vi.fn(), prefetchPronunciation: fixture.prefetch, cancelPronunciationPrefetch: vi.fn() }))
 
-import { explainSelection, refineSelection, summarizeSelection, explainLastAsCode, refineAgain, toggleOrExplain, toggleOrRefine, toggleOrSummarize } from '../src/main/session.js'
+import { explainSelection, refineSelection, summarizeSelection, explainLastAsCode, refineAgain, toggleOrRefine, toggleOrSummarize } from '../src/main/session.js'
 import { OutputLimitError } from '../src/providers/llm/types.js'
 
 function select(raw: string): void {
@@ -92,7 +92,7 @@ describe('summary sessions', () => {
     await refineSelection()
     toggleOrSummarize()
     await vi.waitFor(() => expect(fixture.shown.at(-1)).toMatchObject({ mode: 'summary', status: 'done' }))
-    toggleOrExplain()
+    void explainSelection()
     await vi.waitFor(() => expect(fixture.shown.at(-1)).toMatchObject({ mode: 'passage', status: 'done' }))
     toggleOrSummarize()
     await vi.waitFor(() => expect(fixture.shown.at(-1)).toMatchObject({ mode: 'summary', status: 'done' }))
