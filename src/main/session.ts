@@ -166,6 +166,22 @@ async function processSelection(action: SelectionAction): Promise<void> {
 }
 
 /**
+ * Explain text that arrived from outside the app, such as a Spotlight shortcut.
+ * Nothing is captured: the text is the request, so it goes straight to the model.
+ */
+export async function explainText(text: string): Promise<void> {
+  const trimmed = text.trim()
+  if (!trimmed) return
+  // From Alfred's Return: the live panel already shows this text, so keep it in
+  // place and finish the answer there rather than reopening at the pointer.
+  const { adoptLivePopup } = await import('./live.js')
+  const adopted = adoptLivePopup(trimmed)
+  cancelInFlight()
+  lastRefinement = null
+  await run({ mode: detectMode(trimmed), text: trimmed }, !adopted)
+}
+
+/**
  * Windows whose double-clicks are worth a look. A browser's title is its active
  * tab's on both platforms, so this is "a YouTube or X tab is in front". X titles its
  * pages "… / X".
@@ -252,14 +268,21 @@ export async function refineAgain(): Promise<void> {
   }, false, true)
 }
 
-async function run(req: ExplainRequest, isNew: boolean, fresh = false): Promise<void> {
-  if (req.mode === 'word') prefetchPronunciation(req.text)
+/**
+ * Everything a lookup needs before it calls the model: the request with its
+ * pronunciation hints, the model, and the cache key. Shared by the popup and the
+ * live (Alfred) lookup, so an answer either one finishes serves the other.
+ */
+export function prepareLookup(input: ExplainRequest): {
+  req: ExplainRequest
+  config: ReturnType<typeof loadConfig>
+  model: string
+  key: string
+  unverifiedIpa: boolean
+  explanations: JsonLruCache<Explanation>
+} {
   const config = loadConfig()
-  req = withPronunciationHints(req, config.unverifiedPronunciations)
-  lastRequest = req
-  const previous = fresh ? lastRefinement : null
-  if (isNew || req.mode !== 'refine') lastRefinement = null
-  const attempt = req.mode === 'refine' ? ++refineAttempt : undefined
+  const req = withPronunciationHints(input, config.unverifiedPronunciations)
   const { explanations } = caches()
   // Whether a word the dictionary lacks may show the model's reading instead of
   // nothing. Off unless the user asked for it — see the setting's own note.
@@ -277,6 +300,16 @@ async function run(req: ExplainRequest, isNew: boolean, fresh = false): Promise<
     pronunciation ? PRONUNCIATION_CACHE_VERSION : undefined,
     ...(pronunciation && unverifiedIpa ? ['unverified-ipa'] : [])
   )
+  return { req, config, model, key, unverifiedIpa, explanations }
+}
+
+async function run(input: ExplainRequest, isNew: boolean, fresh = false): Promise<void> {
+  if (input.mode === 'word') prefetchPronunciation(input.text)
+  const { req, config, model, key, unverifiedIpa, explanations } = prepareLookup(input)
+  lastRequest = req
+  const previous = fresh ? lastRefinement : null
+  if (isNew || req.mode !== 'refine') lastRefinement = null
+  const attempt = req.mode === 'refine' ? ++refineAttempt : undefined
 
   // An explicit retry always calls the model; its completed result becomes the
   // selection's latest cached version for the next ordinary hotkey lookup.

@@ -62,6 +62,84 @@ Selected text takes priority; clear any selection to use the hovered title. The
 page must expose the link's text or accessible name to the operating system.
 If a title cannot be read, select its text and use the shortcut as usual.
 
+### Type to translate with Alfred (macOS)
+
+Type `tsl` and a word or sentence in [Alfred](https://www.alfredapp.com/). The
+EasyUnderstand panel opens under Alfred and fills in as you type, with the
+translation, plain English, words worth knowing, and pronunciation. No selection
+is needed.
+
+| Key | What it does |
+|---|---|
+| Keep typing | The panel updates for the new text |
+| **Return** | Closes Alfred and keeps the panel open; **Esc** closes it |
+| **⌘Return** | Copies the translation |
+| **Esc** | Closes Alfred and the panel together |
+
+EasyUnderstand calls the model once you pause typing, so typing a sentence costs one
+request. Answers share the popup's cache, so a sentence you looked up before appears
+instantly.
+
+**Requirements:** macOS, Alfred with the
+[Powerpack](https://www.alfredapp.com/powerpack/) (Alfred's workflows need it), and
+EasyUnderstand running.
+
+**Set up:**
+
+- **One-line installer:** if Alfred is installed, `install.sh` adds the workflow
+  automatically.
+- **From a clone, or after moving the app:** run this in the EasyUnderstand folder:
+
+  ```sh
+  npm run setup:alfred
+  ```
+
+  It writes the workflow into Alfred's preferences, including synced preferences, and
+  points it at that folder. Alfred picks it up without a restart.
+
+**If it doesn't work:**
+
+- **`tsl` does nothing:** check that the Powerpack is active under
+  **Alfred Preferences → Powerpack**, and that **EasyUnderstand** is listed under
+  **Workflows**.
+- **A chat window opens instead of Alfred:** another app, such as the ChatGPT or Claude
+  desktop app, uses the same shortcut (often **⌥Space**). Remove it in that app's
+  keyboard shortcut settings.
+- **"EasyUnderstand is not running":** press **Return** to start it.
+
+Alfred talks to the app through a socket in the app's data folder, which only your
+user account can open. No network port is opened.
+
+### Translate from Spotlight (macOS)
+
+Without Alfred, Spotlight can send text to the popup through a Shortcut. It shows the
+answer after you press Return instead of while you type.
+
+1. Open **Shortcuts** and create a new shortcut named **tsl**.
+2. Add **Ask for Input**, set to **Text**, with the prompt `Text to translate`.
+3. Add **Run Shell Script**. Set **Pass Input** to **as arguments** and the input to
+   **Provided Input**, then enter the script below. Use your install path:
+   `~/.easytranslate/app` for the one-line installer, or your clone's folder.
+
+   ```sh
+   ~/.easytranslate/app/scripts/translate.sh "$@"
+   ```
+
+4. In Spotlight, type `tsl`, press **Tab**, type the text, and press **Return**.
+   To trigger it with fewer keys, assign `tsl` as the shortcut's quick key in
+   Spotlight's action settings.
+
+`scripts/translate.sh "some text"` works from any terminal or script too, and text can
+be piped in: `pbpaste | scripts/translate.sh`.
+
+### On Windows
+
+Alfred and Spotlight are macOS apps, so the typing launcher above is macOS only. The
+Windows version is unchanged: the hotkeys, hovered link titles, and transcript
+double-clicks all work as before, and none of the launcher code runs. To send text from
+a script, start the app with `--translate="some text"`. If the app is already running,
+the text goes to it.
+
 ### Refine writing in the same language
 
 Select text in an **editable textbox** (a draft email, chat, or document) or

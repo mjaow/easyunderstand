@@ -124,6 +124,14 @@ chmod +x "$LAUNCHER/Contents/MacOS/EasyUnderstand"
 # Finder caches bundles by path; touching it makes the new one take effect at once.
 touch "$LAUNCHER"
 
+# --- 4b. Alfred workflow (optional) -------------------------------------------
+# With Alfred installed, add the live "tsl <text>" workflow. It needs the Alfred
+# Powerpack to run; without Alfred this step is skipped.
+if [ -d "$HOME/Library/Application Support/Alfred" ]; then
+  step 'Adding the EasyUnderstand workflow to Alfred'
+  bash "$APP/scripts/install-alfred.sh" || echo 'Skipped the Alfred workflow; run "npm run setup:alfred" later.'
+fi
+
 # --- 5. Start -----------------------------------------------------------------
 step 'Starting EasyUnderstand'
 "$ELECTRON" "$APP" >/dev/null 2>&1 &

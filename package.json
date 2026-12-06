@@ -17,6 +17,7 @@
     "postinstall": "node scripts/fix-electron-install.mjs",
     "probe:hotkeys": "electron-vite build && electron . --probe-hotkeys",
     "setup:shortcuts": "npm run build && powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/create-windows-shortcuts.ps1",
+    "setup:alfred": "bash scripts/install-alfred.sh",
     "start": "electron-vite build && electron .",
     "test": "vitest run",
     "test:watch": "vitest",
