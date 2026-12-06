@@ -65,6 +65,22 @@ const SCREEN_MARGIN = 8
 
 let win: BrowserWindow | null = null
 let escapeRegistered = false
+/**
+ * Set while the popup is docked under a launcher window (Alfred): its top edge
+ * stays put and it grows downward only, so it never covers the launcher.
+ */
+let dockedTop: number | null = null
+
+/** A screen rectangle in Electron's coordinates (points, top-left origin). */
+export interface Anchor {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** Gap between the launcher window and the docked popup. */
+const DOCK_GAP = 6
 
 export function createPopupWindow(preloadPath: string): BrowserWindow {
   win = new BrowserWindow({
@@ -161,7 +177,10 @@ function positionNearCursor(height: number): void {
 export function showPopup(state: ExplainState, reposition = true): void {
   if (!win || win.isDestroyed()) return
 
-  if (reposition) positionNearCursor(win.getBounds().height || INITIAL_HEIGHT)
+  if (reposition) {
+    dockedTop = null
+    positionNearCursor(win.getBounds().height || INITIAL_HEIGHT)
+  }
 
   win.webContents.send(IPC.popupStop)
   win.webContents.send(IPC.popupUpdate, { state })
@@ -169,6 +188,37 @@ export function showPopup(state: ExplainState, reposition = true): void {
   if (!win.isVisible()) win.showInactive()
   win.setAlwaysOnTop(true, 'screen-saver')
   registerEscape()
+}
+
+/**
+ * Show or update the popup docked under a launcher window, matching its width.
+ *
+ * Escape is deliberately left alone: the launcher still has the keyboard and
+ * needs Escape to close itself. Call `armPopupEscape` once the popup outlives it.
+ */
+export function showPopupDocked(state: ExplainState, anchor: Anchor): void {
+  if (!win || win.isDestroyed()) return
+  const top = Math.round(anchor.y + anchor.height + DOCK_GAP)
+  const { workArea } = screen.getDisplayNearestPoint({ x: anchor.x, y: anchor.y })
+  const current = win.getBounds()
+  const width = Math.round(Math.max(WIDTH, anchor.width))
+  const height = Math.min(current.height || INITIAL_HEIGHT,
+    Math.max(MIN_HEIGHT, workArea.y + workArea.height - SCREEN_MARGIN - top))
+  if (dockedTop !== top || current.x !== Math.round(anchor.x) || current.width !== width) {
+    win.setBounds({ x: Math.round(anchor.x), y: top, width, height })
+  }
+  const wasDocked = dockedTop !== null && win.isVisible()
+  dockedTop = top
+
+  if (!wasDocked) win.webContents.send(IPC.popupStop)
+  win.webContents.send(IPC.popupUpdate, { state })
+  if (!win.isVisible()) win.showInactive()
+  win.setAlwaysOnTop(true, 'screen-saver')
+}
+
+/** Let Escape close the popup again, e.g. after the launcher that owned it closed. */
+export function armPopupEscape(): void {
+  if (isPopupVisible()) registerEscape()
 }
 
 export function updatePopup(state: ExplainState): void {
@@ -179,8 +229,15 @@ export function updatePopup(state: ExplainState): void {
 /** Resize to the content height the renderer measured, keeping the window on-screen. */
 export function resizePopup(contentHeight: number): void {
   if (!win || win.isDestroyed()) return
-  const { x, y } = win.getBounds()
+  const { x, y, width } = win.getBounds()
   const { workArea } = screen.getDisplayNearestPoint({ x, y })
+  if (dockedTop !== null) {
+    // Docked: grow downward only, and scroll rather than cover the launcher.
+    const room = workArea.y + workArea.height - SCREEN_MARGIN - dockedTop
+    const docked = Math.round(Math.max(MIN_HEIGHT, Math.min(contentHeight, room)))
+    if (docked !== win.getBounds().height) win.setBounds({ x, y: dockedTop, width, height: docked })
+    return
+  }
   // A code explanation is long; let it use most of the screen before it scrolls.
   const maxHeight = Math.max(MAX_HEIGHT, Math.round(workArea.height * 0.85))
   const height = Math.round(Math.max(MIN_HEIGHT, Math.min(contentHeight, maxHeight)))

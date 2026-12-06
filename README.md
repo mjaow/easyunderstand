@@ -32,7 +32,7 @@ Real usage screenshots: [plain text](#translate-plain-text),
 1. [Install and configure the desktop app](#getting-started), then keep it running
    in the system tray or menu bar.
 2. Select a word or passage in your browser, editor, PDF reader, or another app.
-3. Press **`Ctrl+Alt+E`** on Windows or **`⌘⌥E`** on macOS.
+3. Press **`Ctrl+Alt+E`** on Windows or **`⌥E`** on macOS.
 
 For passages, the popup gives you a Chinese translation, an **In plain English** explanation,
 and **Words worth knowing** with meanings, examples, and pronunciation when
@@ -50,7 +50,7 @@ See [How it works](#how-it-works) for the supported capture paths and their limi
 ### Translate a link title without selecting it
 
 Hover over a website link title or a YouTube video title and press **`Ctrl+Alt+E`**
-(**`⌘⌥E`** on macOS). The same popup translates and explains the title without
+(**`⌥E`** on macOS). The same popup translates and explains the title without
 opening the link. No browser extension is needed.
 
 The popup opens immediately to show that the shortcut was received. It reports
@@ -62,10 +62,88 @@ Selected text takes priority; clear any selection to use the hovered title. The
 page must expose the link's text or accessible name to the operating system.
 If a title cannot be read, select its text and use the shortcut as usual.
 
+### Type to translate with Alfred (macOS)
+
+Type `tsl` and a word or sentence in [Alfred](https://www.alfredapp.com/). The
+EasyUnderstand panel opens under Alfred and fills in as you type, with the
+translation, plain English, words worth knowing, and pronunciation. No selection
+is needed.
+
+| Key | What it does |
+|---|---|
+| Keep typing | The panel updates for the new text |
+| **Return** | Closes Alfred and keeps the panel open; **Esc** closes it |
+| **⌘Return** | Copies the translation |
+| **Esc** | Closes Alfred and the panel together |
+
+EasyUnderstand calls the model once you pause typing, so typing a sentence costs one
+request. Answers share the popup's cache, so a sentence you looked up before appears
+instantly.
+
+**Requirements:** macOS, Alfred with the
+[Powerpack](https://www.alfredapp.com/powerpack/) (Alfred's workflows need it), and
+EasyUnderstand running.
+
+**Set up:**
+
+- **One-line installer:** if Alfred is installed, `install.sh` adds the workflow
+  automatically.
+- **From a clone, or after moving the app:** run this in the EasyUnderstand folder:
+
+  ```sh
+  npm run setup:alfred
+  ```
+
+  It writes the workflow into Alfred's preferences, including synced preferences, and
+  points it at that folder. Alfred picks it up without a restart.
+
+**If it doesn't work:**
+
+- **`tsl` does nothing:** check that the Powerpack is active under
+  **Alfred Preferences → Powerpack**, and that **EasyUnderstand** is listed under
+  **Workflows**.
+- **A chat window opens instead of Alfred:** another app, such as the ChatGPT or Claude
+  desktop app, uses the same shortcut (often **⌥Space**). Remove it in that app's
+  keyboard shortcut settings.
+- **"EasyUnderstand is not running":** press **Return** to start it.
+
+Alfred talks to the app through a socket in the app's data folder, which only your
+user account can open. No network port is opened.
+
+### Translate from Spotlight (macOS)
+
+Without Alfred, Spotlight can send text to the popup through a Shortcut. It shows the
+answer after you press Return instead of while you type.
+
+1. Open **Shortcuts** and create a new shortcut named **tsl**.
+2. Add **Ask for Input**, set to **Text**, with the prompt `Text to translate`.
+3. Add **Run Shell Script**. Set **Pass Input** to **as arguments** and the input to
+   **Provided Input**, then enter the script below. Use your install path:
+   `~/.easytranslate/app` for the one-line installer, or your clone's folder.
+
+   ```sh
+   ~/.easytranslate/app/scripts/translate.sh "$@"
+   ```
+
+4. In Spotlight, type `tsl`, press **Tab**, type the text, and press **Return**.
+   To trigger it with fewer keys, assign `tsl` as the shortcut's quick key in
+   Spotlight's action settings.
+
+`scripts/translate.sh "some text"` works from any terminal or script too, and text can
+be piped in: `pbpaste | scripts/translate.sh`.
+
+### On Windows
+
+Alfred and Spotlight are macOS apps, so the typing launcher above is macOS only. The
+Windows version is unchanged: the hotkeys, hovered link titles, and transcript
+double-clicks all work as before, and none of the launcher code runs. To send text from
+a script, start the app with `--translate="some text"`. If the app is already running,
+the text goes to it.
+
 ### Refine writing in the same language
 
 Select text in an **editable textbox** (a draft email, chat, or document) or
-**read-only content**, then press **`Ctrl+Alt+R`** on Windows or **`⌘⌥R`** on macOS.
+**read-only content**, then press **`Ctrl+Alt+R`** on Windows or **`⌥R`** on macOS.
 The popup improves spelling, grammar, word choice, sentence structure, and logical
 flow while keeping your meaning. English stays English; Chinese stays Chinese,
 including Simplified or Traditional characters. Mixed-language text keeps its languages.
@@ -84,7 +162,7 @@ The recovery request can incur an additional API charge; no new setting is neede
 ### Summarize a sentence or article
 
 Select the sentence or article text, then press **`Ctrl+Alt+S`** on Windows or
-**`⌘⌥S`** on macOS. The popup gives one short sentence for a short selection, or
+**`⌥S`** on macOS. The popup gives one short sentence for a short selection, or
 two or three short sentences for an article, focused on the main point and essential
 qualifications. English stays English; Chinese stays Chinese, preserving Simplified
 or Traditional characters. Click **Copy summary** to copy the completed result.
@@ -105,7 +183,7 @@ With the desktop app running, use either of these gestures:
   trigger YouTube's fullscreen toggle.
 - **Transcript panel:** open YouTube's **Show transcript** (or the **Transcript**
   tab under **In this video**), then double-click a transcript line. You can also
-  select transcript text and press **`Ctrl+Alt+E`** (**`⌘⌥E`** on macOS).
+  select transcript text and press **`Ctrl+Alt+E`** (**`⌥E`** on macOS).
 
 The popup shows the Chinese translation, simpler English, and vocabulary for that
 passage. Double-click translation can be turned on or off in **Settings**; it uses
@@ -284,10 +362,10 @@ Settings opens by itself the first time, since nothing works until step 1 is don
 
 | Gesture | Result |
 |---|---|
-| Select text, press `Ctrl+Alt+E` (`⌘⌥E`) | Explain the selection |
-| Hover over a link title with no text selected, press `Ctrl+Alt+E` (`⌘⌥E`) | Translate and explain the title |
-| Select text, press `Ctrl+Alt+R` (`⌘⌥R`) | Refine writing in its original language |
-| Select text, press `Ctrl+Alt+S` (`⌘⌥S`) | Summarize briefly in its original language |
+| Select text, press `Ctrl+Alt+E` (`⌥E`) | Explain the selection |
+| Hover over a link title with no text selected, press `Ctrl+Alt+E` (`⌥E`) | Translate and explain the title |
+| Select text, press `Ctrl+Alt+R` (`⌥R`) | Refine writing in its original language |
+| Select text, press `Ctrl+Alt+S` (`⌥S`) | Summarize briefly in its original language |
 | Double-click a YouTube caption exposed by the page | Explain the current caption |
 | Double-click a line in the YouTube transcript panel | Explain that line |
 | `Esc`, or the shortcut again | Close the popup |
@@ -564,7 +642,7 @@ Notepad. macOS: Safari · Chrome · Preview · Notes · VS Code · Terminal.
 ```
   select text anywhere             your normal selection; EasyUnderstand is not involved
             ↓
-  press the hotkey                 global, Ctrl+Alt+E or ⌘⌥E
+  press the hotkey                 global, Ctrl+Alt+E or ⌥E
             ↓
   open a non-activating popup      show reading progress immediately
             ↓
@@ -732,7 +810,9 @@ the app.
 Neither backend needs a compiler. Both go through [koffi](https://koffi.dev), which
 ships prebuilt binaries, so there is no node-gyp step, no Visual Studio Build Tools and
 no Xcode. Shortcuts are stored in a portable form (`CommandOrControl+Alt+E`), so a
-config written on one platform is already correct on the other.
+shortcut set on one platform means the same keys on the other. The defaults differ:
+Ctrl+Alt+E/R/S on Windows, where Alt+letter belongs to app menus, and ⌥E/⌥R/⌥S on
+macOS, where ⌘E/⌘R/⌘S are every app's Find, Reload and Save.
 
 The honest asymmetries:
 

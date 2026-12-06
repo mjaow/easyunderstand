@@ -45,6 +45,12 @@ describe('independent selection hotkeys', () => {
     expect(loadConfig().hotkeys).toEqual({ explain: 'F8', refine: 'F9', summarize: 'F10' })
   })
 
+  it('uses two-key ⌥ defaults on macOS and Ctrl+Alt on Windows', () => {
+    expect(DEFAULT_CONFIG.hotkeys).toEqual(process.platform === 'darwin'
+      ? { explain: 'Alt+E', refine: 'Alt+R', summarize: 'Alt+S' }
+      : { explain: 'CommandOrControl+Alt+E', refine: 'CommandOrControl+Alt+R', summarize: 'CommandOrControl+Alt+S' })
+  })
+
   it('binds all defaults to their own handlers', () => {
     const handlers = { explain: vi.fn(), refine: vi.fn(), summarize: vi.fn() }
     const result = registerHotkeys(bindingsFor(DEFAULT_CONFIG, handlers))
@@ -63,7 +69,12 @@ describe('independent selection hotkeys', () => {
       refine: process.platform === 'darwin' ? 'Command+Alt+E' : 'Control+Alt+E'
     } }
     const result = registerHotkeys(bindingsFor(config, { explain: vi.fn(), refine: vi.fn(), summarize: vi.fn() }))
-    expect(result.resolved).toEqual(DEFAULT_CONFIG.hotkeys)
+    // Refine moves to its first fallback; the other two keep what was asked for.
+    expect(result.resolved).toEqual({
+      explain: 'CommandOrControl+Alt+E',
+      refine: 'CommandOrControl+Alt+R',
+      summarize: DEFAULT_CONFIG.hotkeys.summarize
+    })
     expect(result.reassigned).toEqual([expect.objectContaining({ id: 'refine' })])
     expect(fixture.bindings.size).toBe(3)
   })
@@ -79,7 +90,10 @@ describe('independent selection hotkeys', () => {
   it('falls back when the refinement shortcut is taken and reports exhausted alternatives', () => {
     fixture.unavailable.add(DEFAULT_CONFIG.hotkeys.refine)
     const bindings = bindingsFor(DEFAULT_CONFIG, { explain: vi.fn(), refine: vi.fn(), summarize: vi.fn() })
-    expect(registerHotkeys(bindings).resolved.refine).toBe(FALLBACKS.refine[1])
+    // The first fallback other than the default itself (on macOS the ⌥R default is
+    // not in the list, so that is the first entry).
+    expect(registerHotkeys(bindings).resolved.refine)
+      .toBe(FALLBACKS.refine.find((key) => key !== DEFAULT_CONFIG.hotkeys.refine))
     FALLBACKS.refine.forEach(key => fixture.unavailable.add(key))
     const result = registerHotkeys(bindings)
     expect(result.resolved.explain).toBe(DEFAULT_CONFIG.hotkeys.explain)

@@ -155,8 +155,9 @@ export function clipboardSequence(): number {
  * Send a clean ⌘C to whatever window has focus.
  *
  * Same subtlety as on Windows, and the same answer. The hotkey is itself a chord
- * (⌘⌥E by default), so at the moment it fires the user is still physically holding
- * Command and Option; a naive ⌘C would reach the target as ⌘⌥C and copy nothing.
+ * (⌥E by default), so at the moment it fires the user is still physically holding
+ * Option (and Command, for a ⌘⌥ shortcut); a naive ⌘C would reach the target as ⌘⌥C
+ * and copy nothing.
  * So every modifier the OS reports as down is released first, and the copy carries
  * an explicit flag mask of Command alone, which overrides whatever the hardware
  * state says.

@@ -25,8 +25,11 @@ import {
   explainClickedTranscript,
   explainLastAsCode,
   refineAgain,
-  copySelection
+  copySelection,
+  explainText
 } from './session.js'
+import { translateTextFromArgv, translateTextFromLaunchData } from '../core/launch-request.js'
+import { startControlServer, stopControlServer } from './control-server.js'
 import { loadConfig, saveConfig, setSecret, hasSecret, getSecret } from '../core/config.js'
 import { LLM_PROVIDERS } from '../providers/llm/registry.js'
 import { probeConfigured } from '../providers/llm/probe.js'
@@ -118,11 +121,16 @@ if (VERIFY_CAPTURE) {
     const { runSettingsVerification } = await import('./verify-settings.js')
     await runSettingsVerification(registerIpc, preloadPath())
   })
-} else if (!app.requestSingleInstanceLock()) {
+} else if (!app.requestSingleInstanceLock({ translate: translateTextFromArgv(process.argv) ?? undefined })) {
   // A second instance would fight over the same global hotkeys, so hand off instead.
+  // Text to translate (from scripts/translate.sh) travels with the hand-off.
   app.quit()
 } else {
-  app.on('second-instance', () => openSettings())
+  app.on('second-instance', (_event, argv, _cwd, data) => {
+    const text = translateTextFromLaunchData(data) ?? translateTextFromArgv(argv)
+    if (text) void explainText(text)
+    else openSettings()
+  })
   // Opening the already running app again (Spotlight, Finder, the Dock) reopens it
   // rather than starting a second instance; show Settings so the launch is visible.
   app.on('activate', () => openSettings())
@@ -152,13 +160,19 @@ function main(): void {
   // Register the optional native dictionary without coupling core to native bindings.
   if (systemDictionaryAvailable()) setSystemDictionary(systemDefinition)
 
-  createPopupWindow(preloadPath()).on('hide', cancelInFlight)
+  const popup = createPopupWindow(preloadPath())
+  popup.on('hide', cancelInFlight)
   createTray()
   registerIpc()
+  startControlServer()
 
   // Nothing works until a model key is pasted, and a new user cannot be expected
   // to find a tray icon. Open Settings on a first run rather than sit there silently.
   if (process.argv.includes('--settings') || !hasSecret(loadConfig().llm.provider)) openSettings()
+  // Started by the translate launcher while not yet running: answer that request too.
+  // The popup page must have loaded, or the first update would be sent to nothing.
+  const launchText = translateTextFromArgv(process.argv)
+  if (launchText) popup.webContents.once('did-finish-load', () => void explainText(launchText))
   applyHotkeys()
   applyClickWatcher()
 
@@ -521,6 +535,7 @@ function registerIpc(): void {
 // --------------------------------------------------------------- shutdown
 
 app.on('will-quit', () => {
+  stopControlServer()
   unregisterHotkeys()
   stopClickWatcher()
   flushCaches()

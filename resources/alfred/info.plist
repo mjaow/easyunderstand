@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>bundleid</key><string>com.mjaow.easyunderstand.alfred</string>
+  <key>name</key><string>EasyUnderstand</string>
+  <key>description</key><string>tsl &lt;text&gt; — live translation with EasyUnderstand</string>
+  <key>createdby</key><string>EasyUnderstand</string>
+  <key>disabled</key><false/>
+  <key>connections</key>
+  <dict>
+    <key>SF-TSL</key>
+    <array>
+      <dict>
+        <key>destinationuid</key><string>RUN-TSL</string>
+        <key>modifiers</key><integer>0</integer>
+        <key>modifiersubtext</key><string></string>
+        <key>vitoclose</key><false/>
+      </dict>
+      <dict>
+        <key>destinationuid</key><string>COPY-TSL</string>
+        <key>modifiers</key><integer>1048576</integer>
+        <key>modifiersubtext</key><string>Copy this line</string>
+        <key>vitoclose</key><false/>
+      </dict>
+    </array>
+  </dict>
+  <key>objects</key>
+  <array>
+    <dict>
+      <key>type</key><string>alfred.workflow.input.scriptfilter</string>
+      <key>uid</key><string>SF-TSL</string>
+      <key>version</key><integer>3</integer>
+      <key>config</key>
+      <dict>
+        <key>keyword</key><string>tsl</string>
+        <key>withspace</key><true/>
+        <key>argumenttype</key><integer>0</integer>
+        <key>argumenttrimmode</key><integer>0</integer>
+        <key>argumenttreatemptyqueryasnil</key><false/>
+        <key>alfredfiltersresults</key><false/>
+        <key>alfredfiltersresultsmatchmode</key><integer>0</integer>
+        <key>escaping</key><integer>0</integer>
+        <key>queuedelaycustom</key><integer>1</integer>
+        <key>queuedelayimmediatelyinitially</key><true/>
+        <key>queuedelaymode</key><integer>0</integer>
+        <key>queuemode</key><integer>2</integer>
+        <key>runningsubtext</key><string>Translating…</string>
+        <key>title</key><string>Translate with EasyUnderstand</string>
+        <key>subtext</key><string>Type a word or sentence</string>
+        <key>type</key><integer>0</integer>
+        <key>scriptargtype</key><integer>1</integer>
+        <key>scriptfile</key><string></string>
+        <key>script</key><string>"__EASYUNDERSTAND_DIR__/scripts/alfred-filter.sh" "$1"</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>type</key><string>alfred.workflow.action.script</string>
+      <key>uid</key><string>RUN-TSL</string>
+      <key>version</key><integer>2</integer>
+      <key>config</key>
+      <dict>
+        <key>type</key><integer>0</integer>
+        <key>scriptargtype</key><integer>1</integer>
+        <key>concurrently</key><false/>
+        <key>escaping</key><integer>0</integer>
+        <key>script</key><string>"__EASYUNDERSTAND_DIR__/scripts/translate.sh" "$1"</string>
+        <key>scriptfile</key><string></string>
+      </dict>
+    </dict>
+    <dict>
+      <key>type</key><string>alfred.workflow.output.clipboard</string>
+      <key>uid</key><string>COPY-TSL</string>
+      <key>version</key><integer>3</integer>
+      <key>config</key>
+      <dict>
+        <key>autopaste</key><false/>
+        <key>clipboardtext</key><string>{query}</string>
+        <key>ignoredynamicplaceholders</key><false/>
+        <key>transient</key><false/>
+      </dict>
+    </dict>
+  </array>
+  <key>uidata</key>
+  <dict>
+    <key>SF-TSL</key><dict><key>xpos</key><integer>50</integer><key>ypos</key><integer>50</integer></dict>
+    <key>RUN-TSL</key><dict><key>xpos</key><integer>300</integer><key>ypos</key><integer>20</integer></dict>
+    <key>COPY-TSL</key><dict><key>xpos</key><integer>300</integer><key>ypos</key><integer>150</integer></dict>
+  </dict>
+</dict>
+</plist>
