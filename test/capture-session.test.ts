@@ -81,7 +81,7 @@ vi.mock('../src/providers/llm/registry.js', () => ({
 }))
 vi.mock('../src/main/speech.js', () => ({ synthesize: vi.fn(), prefetchPronunciation: vi.fn(), cancelPronunciationPrefetch: vi.fn() }))
 
-import { cancelInFlight, explainSelection, refineSelection, summarizeSelection, toggleOrExplain } from '../src/main/session.js'
+import { cancelInFlight, explainSelection, refineSelection, summarizeSelection } from '../src/main/session.js'
 import { hidePopup, showPopup, updatePopup } from '../src/main/popup.js'
 import { sendCopy } from '../src/main/native/index.js'
 import { readLinkAtPoint } from '../src/main/a11y.js'
@@ -132,7 +132,7 @@ describe('selected sentence to translated popup', () => {
       yield '看见遥远的星系。'
     })
     const pending = explainSelection()
-    toggleOrExplain()
+    void explainSelection()
     expect(hidePopup).not.toHaveBeenCalled()
     await vi.runAllTimersAsync()
     expect(fixture.shown.some(state => state.captureProgress === 'Reading link title…')).toBe(true)
@@ -264,7 +264,7 @@ describe('selected sentence to translated popup', () => {
     vi.mocked(readLinkAtPoint).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
     const pending = explainSelection()
     await vi.runAllTimersAsync()
-    toggleOrExplain()
+    void explainSelection()
     expect(hidePopup).not.toHaveBeenCalled()
     await Promise.all([explainSelection(), refineSelection(), summarizeSelection()])
     expect(sendCopy).toHaveBeenCalledTimes(1)

@@ -38,7 +38,7 @@ vi.mock('../src/providers/llm/registry.js', () => ({
 }))
 vi.mock('../src/main/speech.js', () => ({ synthesize: vi.fn(), prefetchPronunciation: vi.fn(), cancelPronunciationPrefetch: vi.fn() }))
 
-import { cancelInFlight, explainSelection, refineSelection, refineAgain, toggleOrExplain, toggleOrRefine } from '../src/main/session.js'
+import { cancelInFlight, explainSelection, refineSelection, refineAgain, toggleOrRefine } from '../src/main/session.js'
 import { OutputLimitError } from '../src/providers/llm/types.js'
 
 function select(text: string, raw = text): void {
@@ -109,7 +109,7 @@ describe('refinement sessions', () => {
     expect(fixture.explain.mock.calls.at(-1)?.[0].raw).toBe('i has\n\na question')
   })
 
-  it('switches actions on a visible popup and closes only when the same hotkey repeats', async () => {
+  it('switches actions on a visible popup and reuses it for the next explanation', async () => {
     await explainSelection()
     select('Another selection from an editable textbox.')
     toggleOrRefine()
@@ -118,11 +118,15 @@ describe('refinement sessions', () => {
     toggleOrRefine()
     expect(fixture.visible).toBe(false)
     await refineSelection()
-    toggleOrExplain()
+    void explainSelection()
     await vi.waitFor(() => expect(fixture.shown.at(-1)).toMatchObject({ mode: 'passage', status: 'done' }))
     expect(fixture.visible).toBe(true)
-    toggleOrExplain()
-    expect(fixture.visible).toBe(false)
+    select('A new selection from another window.')
+    void explainSelection()
+    await vi.waitFor(() => expect(fixture.shown.at(-1)).toMatchObject({
+      status: 'done', text: 'A new selection from another window.'
+    }))
+    expect(fixture.visible).toBe(true)
   })
 
   it('cancels a streaming refinement without caching or publishing its late completion', async () => {

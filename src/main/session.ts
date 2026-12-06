@@ -465,11 +465,6 @@ export async function copySelection(text: string): Promise<{ ok: boolean; error?
   }
 }
 
-/** Repeating the same action dismisses it; the other hotkey starts a new capture. */
-export function toggleOrExplain(): void {
-  toggleSelection('explain')
-}
-
 export function toggleOrRefine(): void {
   toggleSelection('refine')
 }
@@ -478,7 +473,7 @@ export function toggleOrSummarize(): void {
   toggleSelection('summarize')
 }
 
-function toggleSelection(action: SelectionAction): void {
+function toggleSelection(action: 'refine' | 'summarize'): void {
   // A retry press while reading is an acknowledgement, not a request to hide or
   // borrow the clipboard twice. Escape and the close button still cancel it.
   if (capturingSelection) return
