@@ -147,7 +147,7 @@ Two things to do now:
      then quit EasyUnderstand and start it again — macOS only checks at launch.
   2. Settings opens by itself: paste a model API key there.
 
-Then select any text anywhere and press ⌘⌥E.
+Then select any text anywhere and press ⌥E (Option+E).
 
 To start it later: Spotlight → EasyUnderstand, or turn on "Start when I log in".
 To update: run this same command again.

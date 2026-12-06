@@ -41,7 +41,7 @@ const FORBIDDEN = new Set([
  * a given machine.
  *
  * `CommandOrControl` keeps one list correct on both platforms. The two exceptions are
- * deliberate: ⌥E is macOS's dead key for an acute accent, so it is only offered on
+ * deliberate: Alt+E is macOS's default (⌥E), so as a fallback it is only offered on
  * Windows, and ⌃⌥E is offered only on macOS, where Control is otherwise unused.
  */
 const MAC_ONLY = new Set(['Control+Alt+E'])

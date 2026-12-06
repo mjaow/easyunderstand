@@ -32,7 +32,7 @@ Real usage screenshots: [plain text](#translate-plain-text),
 1. [Install and configure the desktop app](#getting-started), then keep it running
    in the system tray or menu bar.
 2. Select a word or passage in your browser, editor, PDF reader, or another app.
-3. Press **`Ctrl+Alt+E`** on Windows or **`⌘⌥E`** on macOS.
+3. Press **`Ctrl+Alt+E`** on Windows or **`⌥E`** on macOS.
 
 For passages, the popup gives you a Chinese translation, an **In plain English** explanation,
 and **Words worth knowing** with meanings, examples, and pronunciation when
@@ -50,7 +50,7 @@ See [How it works](#how-it-works) for the supported capture paths and their limi
 ### Translate a link title without selecting it
 
 Hover over a website link title or a YouTube video title and press **`Ctrl+Alt+E`**
-(**`⌘⌥E`** on macOS). The same popup translates and explains the title without
+(**`⌥E`** on macOS). The same popup translates and explains the title without
 opening the link. No browser extension is needed.
 
 The popup opens immediately to show that the shortcut was received. It reports
@@ -143,7 +143,7 @@ the text goes to it.
 ### Refine writing in the same language
 
 Select text in an **editable textbox** (a draft email, chat, or document) or
-**read-only content**, then press **`Ctrl+Alt+R`** on Windows or **`⌘⌥R`** on macOS.
+**read-only content**, then press **`Ctrl+Alt+R`** on Windows or **`⌥R`** on macOS.
 The popup improves spelling, grammar, word choice, sentence structure, and logical
 flow while keeping your meaning. English stays English; Chinese stays Chinese,
 including Simplified or Traditional characters. Mixed-language text keeps its languages.
@@ -162,7 +162,7 @@ The recovery request can incur an additional API charge; no new setting is neede
 ### Summarize a sentence or article
 
 Select the sentence or article text, then press **`Ctrl+Alt+S`** on Windows or
-**`⌘⌥S`** on macOS. The popup gives one short sentence for a short selection, or
+**`⌥S`** on macOS. The popup gives one short sentence for a short selection, or
 two or three short sentences for an article, focused on the main point and essential
 qualifications. English stays English; Chinese stays Chinese, preserving Simplified
 or Traditional characters. Click **Copy summary** to copy the completed result.
@@ -183,7 +183,7 @@ With the desktop app running, use either of these gestures:
   trigger YouTube's fullscreen toggle.
 - **Transcript panel:** open YouTube's **Show transcript** (or the **Transcript**
   tab under **In this video**), then double-click a transcript line. You can also
-  select transcript text and press **`Ctrl+Alt+E`** (**`⌘⌥E`** on macOS).
+  select transcript text and press **`Ctrl+Alt+E`** (**`⌥E`** on macOS).
 
 The popup shows the Chinese translation, simpler English, and vocabulary for that
 passage. Double-click translation can be turned on or off in **Settings**; it uses
@@ -362,10 +362,10 @@ Settings opens by itself the first time, since nothing works until step 1 is don
 
 | Gesture | Result |
 |---|---|
-| Select text, press `Ctrl+Alt+E` (`⌘⌥E`) | Explain the selection |
-| Hover over a link title with no text selected, press `Ctrl+Alt+E` (`⌘⌥E`) | Translate and explain the title |
-| Select text, press `Ctrl+Alt+R` (`⌘⌥R`) | Refine writing in its original language |
-| Select text, press `Ctrl+Alt+S` (`⌘⌥S`) | Summarize briefly in its original language |
+| Select text, press `Ctrl+Alt+E` (`⌥E`) | Explain the selection |
+| Hover over a link title with no text selected, press `Ctrl+Alt+E` (`⌥E`) | Translate and explain the title |
+| Select text, press `Ctrl+Alt+R` (`⌥R`) | Refine writing in its original language |
+| Select text, press `Ctrl+Alt+S` (`⌥S`) | Summarize briefly in its original language |
 | Double-click a YouTube caption exposed by the page | Explain the current caption |
 | Double-click a line in the YouTube transcript panel | Explain that line |
 | `Esc`, or the shortcut again | Close the popup |
@@ -642,7 +642,7 @@ Notepad. macOS: Safari · Chrome · Preview · Notes · VS Code · Terminal.
 ```
   select text anywhere             your normal selection; EasyUnderstand is not involved
             ↓
-  press the hotkey                 global, Ctrl+Alt+E or ⌘⌥E
+  press the hotkey                 global, Ctrl+Alt+E or ⌥E
             ↓
   open a non-activating popup      show reading progress immediately
             ↓
@@ -810,7 +810,9 @@ the app.
 Neither backend needs a compiler. Both go through [koffi](https://koffi.dev), which
 ships prebuilt binaries, so there is no node-gyp step, no Visual Studio Build Tools and
 no Xcode. Shortcuts are stored in a portable form (`CommandOrControl+Alt+E`), so a
-config written on one platform is already correct on the other.
+shortcut set on one platform means the same keys on the other. The defaults differ:
+Ctrl+Alt+E/R/S on Windows, where Alt+letter belongs to app menus, and ⌥E/⌥R/⌥S on
+macOS, where ⌘E/⌘R/⌘S are every app's Find, Reload and Save.
 
 The honest asymmetries:
 

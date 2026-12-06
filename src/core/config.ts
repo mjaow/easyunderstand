@@ -21,11 +21,18 @@ export const DEFAULT_CONFIG: AppConfig = {
     // taken: the first by Chinese/Japanese IMEs, the second by screen recorders and
     // conferencing apps. R is still memorable for refinement; registerHotkeys()
     // gives each action a separate fallback if its preferred key is unavailable.
-    // CommandOrControl rather than Control: one stored shortcut is then correct on
-    // Windows (Ctrl) and macOS (Cmd) alike, instead of being tied to where it was set.
-    explain: 'CommandOrControl+Alt+E',
-    refine: 'CommandOrControl+Alt+R',
-    summarize: 'CommandOrControl+Alt+S'
+    //
+    // macOS gets two-key ⌥ shortcuts: ⌥E/⌥R/⌥S only type é, ® and ß there, while
+    // ⌘E/⌘R/⌘S are every app's own Find/Reload/Save. Windows keeps Ctrl+Alt, because
+    // Alt+letter is how its apps open menus and press buttons, and Windows reserves
+    // nearly every Win+letter for itself.
+    ...(process.platform === 'darwin'
+      ? { explain: 'Alt+E', refine: 'Alt+R', summarize: 'Alt+S' }
+      : {
+          explain: 'CommandOrControl+Alt+E',
+          refine: 'CommandOrControl+Alt+R',
+          summarize: 'CommandOrControl+Alt+S'
+        })
   },
   doubleClickTranscripts: true,
   unverifiedPronunciations: false,
