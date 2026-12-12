@@ -9,7 +9,7 @@ import { captureSelection } from './capture.js'
 import { screenToDip } from './coords.js'
 import { readLinkAtPoint, readTranscriptAtPoint } from './a11y.js'
 import { IS_MACOS, copyChordLabel, cursorPosition, foregroundWindowTitle, inputPermission } from './native/index.js'
-import { showPopup, updatePopup, hidePopup, isPopupVisible } from './popup.js'
+import { showPopup, updatePopup, hidePopup, isPopupVisible, movePopupToCursorDisplay } from './popup.js'
 import { detectMode, SectionParser, systemPrompt } from '../core/explain.js'
 import { RefinementParser } from '../core/refine.js'
 import { SummaryParser } from '../core/summary.js'
@@ -84,9 +84,9 @@ export function cancelInFlight(): void {
   inFlight = null
 }
 
-function emit(state: ExplainState, isNew: boolean): void {
+function emit(state: ExplainState, isNew: boolean, nearSelection = false): void {
   popupAction = state.mode === 'summary' ? 'summarize' : state.mode === 'refine' ? 'refine' : 'explain'
-  if (isNew) showPopup(state)
+  if (isNew) showPopup(state, true, nearSelection)
   else updatePopup(state)
 }
 
@@ -128,7 +128,8 @@ async function processSelection(action: SelectionAction): Promise<void> {
       : null
     // Acknowledge the shortcut before waiting for copy retries or accessibility.
     // The popup is non-activating, so the source app still receives the copy.
-    emit(pending, true)
+    // It opens on the selection's display, which need not be the pointer's.
+    emit(pending, true, true)
     result = await captureSelection()
     if (controller.signal.aborted) return
     if (!result.ok && (result.reason === 'no-response' || result.reason === 'empty') && hover &&
@@ -137,6 +138,9 @@ async function processSelection(action: SelectionAction): Promise<void> {
       const title = await readLinkAtPoint(hover.x, hover.y).catch(() => null)
       if (controller.signal.aborted) return
       if (title && foregroundWindowTitle() === hover.windowTitle) {
+        // Nothing was selected after all: the text is under the pointer, so the
+        // popup belongs on the pointer's display, not the focused window's.
+        movePopupToCursorDisplay()
         result = { ok: true as const, text: title, raw: title, elapsedMs: result.elapsedMs }
       }
     }

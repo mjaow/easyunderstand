@@ -21,8 +21,8 @@
  */
 import koffi from 'koffi'
 import { cfStringToJs, objc, type Ref } from './objc.js'
-import { axAvailable, axTrusted, focusedWindowTitle } from './ax.js'
-import type { ButtonState, InputPermission, NativeBridge, Point } from './types.js'
+import { axAvailable, axTrusted, focusedAnchor, focusedWindowTitle } from './ax.js'
+import type { ButtonState, FocusAnchor, InputPermission, NativeBridge, Point } from './types.js'
 
 // --- virtual key codes (Carbon kVK_*) ---------------------------------------
 const kVK_ANSI_C = 0x08
@@ -331,6 +331,15 @@ export function describeFocusedApp(): string {
   }
 }
 
+export function focusAnchor(): FocusAnchor | null {
+  if (!IS_MACOS) return null
+  try {
+    return focusedAnchor()
+  } catch {
+    return null
+  }
+}
+
 export const macosBridge: NativeBridge = {
   platform: 'darwin',
   isAvailable,
@@ -341,6 +350,7 @@ export const macosBridge: NativeBridge = {
   foregroundWindowTitle,
   leftButtonState,
   cursorPosition,
+  focusAnchor,
   makeNonActivating,
   // No "pressed since you last asked" bit here, so the poll itself has to be quick
   // enough to straddle a real click: a human press-and-release is 30ms at its very

@@ -10,7 +10,9 @@ import { BrowserWindow, screen, globalShortcut, shell } from 'electron'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { IPC, type ExplainState } from '../shared/types.js'
-import { makeNonActivating } from './native/index.js'
+import { focusAnchor, makeNonActivating } from './native/index.js'
+import { screenToDipRect } from './coords.js'
+import { SCREEN_MARGIN, placeInWindow, placeNearPoint, placeNearSelection } from './popup-placement.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -59,9 +61,6 @@ const WIDTH = 400
 const INITIAL_HEIGHT = 180
 const MIN_HEIGHT = 120
 const MAX_HEIGHT = 620
-/** Gap between the cursor and the popup, so it never sits under the pointer. */
-const CURSOR_OFFSET = 18
-const SCREEN_MARGIN = 8
 
 let win: BrowserWindow | null = null
 let escapeRegistered = false
@@ -143,29 +142,52 @@ export function createPopupWindow(preloadPath: string): BrowserWindow {
  */
 function positionNearCursor(height: number): void {
   if (!win) return
-
   const cursor = screen.getCursorScreenPoint()
   const { workArea } = screen.getDisplayNearestPoint(cursor)
+  win.setBounds({ ...placeNearPoint(cursor, { width: WIDTH, height }, workArea), width: WIDTH, height })
+}
 
-  let x = cursor.x + CURSOR_OFFSET
-  let y = cursor.y + CURSOR_OFFSET
-
-  if (x + WIDTH > workArea.x + workArea.width - SCREEN_MARGIN) {
-    x = cursor.x - WIDTH - CURSOR_OFFSET
+/**
+ * Place the popup on the display that holds the selection.
+ *
+ * The pointer is usually right by the text it just selected, and then the popup
+ * opens beside it as always. But a selection made from the keyboard, or one the
+ * pointer has since left for another display, would put the popup on a screen the
+ * user is not reading — so when the two are on different displays, the selection
+ * (or the window holding it) wins.
+ */
+function positionNearFocus(height: number): void {
+  if (!win) return
+  let anchor: ReturnType<typeof focusAnchor> = null
+  try {
+    anchor = focusAnchor()
+  } catch {
+    // Any failure here just means the pointer decides, as it always did.
   }
-  if (y + height > workArea.y + workArea.height - SCREEN_MARGIN) {
-    y = cursor.y - height - CURSOR_OFFSET
+  if (anchor) {
+    const rect = screenToDipRect(anchor.rect)
+    const display = screen.getDisplayMatching({
+      x: Math.round(rect.x), y: Math.round(rect.y),
+      width: Math.round(rect.width), height: Math.round(rect.height)
+    })
+    if (display.id !== screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id) {
+      const size = { width: WIDTH, height }
+      const spot = anchor.kind === 'selection'
+        ? placeNearSelection(rect, size, display.workArea)
+        : placeInWindow(rect, size, display.workArea)
+      win.setBounds({ ...spot, width: WIDTH, height })
+      return
+    }
   }
+  positionNearCursor(height)
+}
 
-  // Clamp in case the flipped position also fell outside (small displays).
-  x = Math.round(
-    Math.max(workArea.x + SCREEN_MARGIN, Math.min(x, workArea.x + workArea.width - WIDTH - SCREEN_MARGIN))
-  )
-  y = Math.round(
-    Math.max(workArea.y + SCREEN_MARGIN, Math.min(y, workArea.y + workArea.height - height - SCREEN_MARGIN))
-  )
-
-  win.setBounds({ x, y, width: WIDTH, height })
+/** Bring the popup to the pointer's display if it opened on another one. */
+export function movePopupToCursorDisplay(): void {
+  if (!win || win.isDestroyed() || dockedTop !== null) return
+  const bounds = win.getBounds()
+  const cursorDisplay = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  if (screen.getDisplayMatching(bounds).id !== cursorDisplay.id) positionNearCursor(bounds.height || INITIAL_HEIGHT)
 }
 
 /**
@@ -173,13 +195,18 @@ function positionNearCursor(height: number): void {
  *
  * `showInactive()` rather than `show()` is the whole point — `show()` would raise and
  * focus the window even with focusable:false.
+ *
+ * `nearSelection` is for requests about the focused app's selection: the popup then
+ * opens on the selection's display rather than wherever the pointer happens to be.
  */
-export function showPopup(state: ExplainState, reposition = true): void {
+export function showPopup(state: ExplainState, reposition = true, nearSelection = false): void {
   if (!win || win.isDestroyed()) return
 
   if (reposition) {
     dockedTop = null
-    positionNearCursor(win.getBounds().height || INITIAL_HEIGHT)
+    const height = win.getBounds().height || INITIAL_HEIGHT
+    if (nearSelection) positionNearFocus(height)
+    else positionNearCursor(height)
   }
 
   win.webContents.send(IPC.popupStop)

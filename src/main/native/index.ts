@@ -9,9 +9,9 @@
  */
 import { win32Bridge } from './win32.js'
 import { macosBridge } from './macos.js'
-import type { ButtonState, InputPermission, NativeBridge, Point } from './types.js'
+import type { ButtonState, FocusAnchor, InputPermission, NativeBridge, Point } from './types.js'
 
-export type { ButtonState, InputPermission, NativeBridge, Point } from './types.js'
+export type { ButtonState, FocusAnchor, InputPermission, NativeBridge, Point, Rect } from './types.js'
 
 const nullBridge: NativeBridge = {
   platform: process.platform,
@@ -23,6 +23,7 @@ const nullBridge: NativeBridge = {
   foregroundWindowTitle: () => '',
   leftButtonState: () => ({ down: false, pressedSince: false }),
   cursorPosition: () => ({ x: 0, y: 0 }),
+  focusAnchor: () => null,
   makeNonActivating: () => false,
   clickPollMs: 15
 }
@@ -79,6 +80,10 @@ export function leftButtonState(): ButtonState {
 
 export function cursorPosition(): Point {
   return native().cursorPosition()
+}
+
+export function focusAnchor(): FocusAnchor | null {
+  return native().focusAnchor()
 }
 
 export function makeNonActivating(handle: Buffer): boolean {
