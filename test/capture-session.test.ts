@@ -65,7 +65,8 @@ vi.mock('../src/main/popup.js', () => ({
   showPopup: vi.fn((value: ExplainState) => { fixture.visible = true; fixture.shown.push(structuredClone(value)) }),
   updatePopup: vi.fn((value: ExplainState) => { if (fixture.visible) fixture.shown.push(structuredClone(value)) }),
   hidePopup: vi.fn(() => { fixture.visible = false; cancelInFlight() }),
-  isPopupVisible: () => fixture.visible
+  isPopupVisible: () => fixture.visible,
+  movePopupToCursorDisplay: vi.fn()
 }))
 vi.mock('../src/core/config.js', () => ({
   loadConfig: () => ({ llm: { provider: 'openai', models: { openai: 'test-model' }, codeModel: '' } }),
@@ -82,7 +83,7 @@ vi.mock('../src/providers/llm/registry.js', () => ({
 vi.mock('../src/main/speech.js', () => ({ synthesize: vi.fn(), prefetchPronunciation: vi.fn(), cancelPronunciationPrefetch: vi.fn() }))
 
 import { cancelInFlight, explainSelection, refineSelection, summarizeSelection } from '../src/main/session.js'
-import { hidePopup, showPopup, updatePopup } from '../src/main/popup.js'
+import { hidePopup, movePopupToCursorDisplay, showPopup, updatePopup } from '../src/main/popup.js'
 import { sendCopy } from '../src/main/native/index.js'
 import { readLinkAtPoint } from '../src/main/a11y.js'
 
@@ -107,6 +108,8 @@ describe('selected sentence to translated popup', () => {
   it.each([explainSelection, refineSelection, summarizeSelection])('acknowledges the shortcut before capture can finish', async start => {
     const pending = start()
     expect(showPopup).toHaveBeenCalledTimes(1)
+    // Opened for a selection, so it goes to the selection's display.
+    expect(showPopup).toHaveBeenCalledWith(expect.anything(), true, true)
     expect(fixture.visible).toBe(true)
     expect(fixture.shown[0]).toMatchObject({ status: 'capturing', text: '', explanation: {} })
     expect(fixture.shown[0]?.captureProgress).toContain('Reading')
@@ -227,6 +230,8 @@ describe('selected sentence to translated popup', () => {
     await Promise.all([first, repeat])
     expect(readLinkAtPoint).toHaveBeenCalledTimes(1)
     expect(readLinkAtPoint).toHaveBeenCalledWith(300, 200)
+    // The text was under the pointer, so the popup follows the pointer's display.
+    expect(movePopupToCursorDisplay).toHaveBeenCalledTimes(1)
     expect(fixture.explain).toHaveBeenCalledTimes(1)
     expect(fixture.explain).toHaveBeenCalledWith(
       expect.objectContaining({ text: fixture.linkTitle, raw: fixture.linkTitle }), expect.any(AbortSignal)

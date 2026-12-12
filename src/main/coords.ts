@@ -30,3 +30,13 @@ export function screenToDip(point: Point): Point {
 export function dipToScreen(point: Point): Point {
   return NEEDS_CONVERSION ? screen.dipToScreenPoint(point) : point
 }
+
+interface Rect extends Point {
+  width: number
+  height: number
+}
+
+/** A rectangle in physical screen pixels → device-independent pixels. */
+export function screenToDipRect(rect: Rect): Rect {
+  return NEEDS_CONVERSION ? screen.screenToDipRect(null, rect) : rect
+}

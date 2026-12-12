@@ -7,7 +7,7 @@
  * the app (and the test suite) can run on any platform.
  */
 import koffi from 'koffi'
-import type { ButtonState, InputPermission, NativeBridge, Point } from './types.js'
+import type { ButtonState, FocusAnchor, InputPermission, NativeBridge, Point } from './types.js'
 
 export const IS_WINDOWS = process.platform === 'win32'
 
@@ -36,6 +36,7 @@ interface Bindings {
   GetWindowLongPtrW: (hwnd: bigint, index: number) => number | bigint
   SetWindowLongPtrW: (hwnd: bigint, index: number, value: bigint) => number | bigint
   GetCursorPos: (out: { x: number; y: number }[]) => number
+  GetWindowRect: (hwnd: bigint, out: { left: number; top: number; right: number; bottom: number }[]) => number
   GetWindowTextW: (hwnd: bigint, buffer: Buffer, max: number) => number
   INPUT: unknown
   inputSize: number
@@ -80,6 +81,7 @@ function load(): Bindings | null {
     })
     const INPUT = koffi.struct('INPUT', { type: 'uint32', u: INPUT_UNION })
     koffi.struct('POINT', { x: 'long', y: 'long' })
+    koffi.struct('RECT', { left: 'long', top: 'long', right: 'long', bottom: 'long' })
 
     const inputSize = koffi.sizeof(INPUT)
 
@@ -93,6 +95,7 @@ function load(): Bindings | null {
         'intptr __stdcall SetWindowLongPtrW(uintptr hWnd, int nIndex, intptr dwNewLong)'
       ),
       GetCursorPos: user32.func('int __stdcall GetCursorPos(_Out_ POINT *lpPoint)'),
+      GetWindowRect: user32.func('int __stdcall GetWindowRect(uintptr hWnd, _Out_ RECT *lpRect)'),
       GetWindowTextW: user32.func(
         'int __stdcall GetWindowTextW(uintptr hWnd, _Out_ uint8 *lpString, int nMaxCount)'
       ),
@@ -212,6 +215,22 @@ export function cursorPosition(): Point {
 }
 
 /**
+ * The focused window's rectangle. Windows has no cheap in-process way to ask where
+ * a selection is drawn, so the window that holds it stands in for it.
+ */
+export function focusAnchor(): FocusAnchor | null {
+  const b = load()
+  if (!b) return null
+  const hwnd = BigInt(b.GetForegroundWindow())
+  if (hwnd === 0n) return null
+  const out = [{ left: 0, top: 0, right: 0, bottom: 0 }]
+  if (!b.GetWindowRect(hwnd, out)) return null
+  const { left, top, right, bottom } = out[0]
+  if (right <= left || bottom <= top) return null
+  return { kind: 'window', rect: { x: left, y: top, width: right - left, height: bottom - top } }
+}
+
+/**
  * Stamp WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW onto a window.
  *
  * Electron's `focusable: false` is unreliable on Windows (electron#11049) — windows
@@ -264,6 +283,7 @@ export const win32Bridge: NativeBridge = {
   foregroundWindowTitle,
   leftButtonState,
   cursorPosition,
+  focusAnchor,
   makeNonActivating,
   // GetAsyncKeyState records a press that fell between two polls, so 15ms is fast
   // enough that no human click is missed and cheap enough to be invisible.

@@ -18,17 +18,23 @@ export type { Ref } from './objc.js'
 /** kAXValueType constants — what an AXValue is wrapping. */
 const kAXValueTypeCGPoint = 1
 const kAXValueTypeCGSize = 2
+const kAXValueTypeCGRect = 3
 
 const CGPointStruct = koffi.struct('AXCGPoint', { x: 'double', y: 'double' })
 const CGSizeStruct = koffi.struct('AXCGSize', { width: 'double', height: 'double' })
+const CGRectStruct = koffi.struct('AXCGRect', {
+  x: 'double', y: 'double', width: 'double', height: 'double'
+})
 
 interface AxBindings {
   createSystemWide: () => Ref
   createApplication: (pid: number) => Ref
   copyAttributeValue: (element: Ref, attr: Ref, out: Ref[]) => number
+  copyParameterizedAttributeValue: (element: Ref, attr: Ref, parameter: Ref, out: Ref[]) => number
   copyElementAtPosition: (element: Ref, x: number, y: number, out: Ref[]) => number
   valueGetPoint: (value: Ref, type: number, out: { x: number; y: number }[]) => boolean
   valueGetSize: (value: Ref, type: number, out: { width: number; height: number }[]) => boolean
+  valueGetRect: (value: Ref, type: number, out: Rect[]) => boolean
   isTrusted: () => boolean
   arrayGetCount: (array: Ref) => number
   arrayGetValueAtIndex: (array: Ref, index: number) => Ref
@@ -58,6 +64,10 @@ function ax(): AxBindings | null {
         'void *',
         koffi.out(koffi.pointer('void *'))
       ]),
+      copyParameterizedAttributeValue: services.func(
+        'AXUIElementCopyParameterizedAttributeValue', 'int32',
+        ['void *', 'void *', 'void *', koffi.out(koffi.pointer('void *'))]
+      ),
       copyElementAtPosition: services.func('AXUIElementCopyElementAtPosition', 'int32', [
         'void *',
         'float',
@@ -73,6 +83,11 @@ function ax(): AxBindings | null {
         'void *',
         'uint32',
         koffi.out(koffi.pointer(CGSizeStruct))
+      ]),
+      valueGetRect: services.func('AXValueGetValue', 'bool', [
+        'void *',
+        'uint32',
+        koffi.out(koffi.pointer(CGRectStruct))
       ]),
       isTrusted: services.func('AXIsProcessTrusted', 'bool', []),
       arrayGetCount: cf.func('CFArrayGetCount', 'int64', ['void *']),
@@ -268,22 +283,10 @@ export function elementAtPoint(x: number, y: number): Ref {
  * is built from its pid, which answers normally.
  */
 export function focusedWindowTitle(): string {
-  const a = ax()
-  const o = objc()
-  if (!a || !o) return ''
-
   let application: Ref = null
   let window: Ref = null
   try {
-    const workspace = o.getClass('NSWorkspace')
-    if (!workspace) return ''
-    const shared = o.msgSend0(workspace, o.sel('sharedWorkspace'))
-    const front = shared ? o.msgSend0(shared, o.sel('frontmostApplication')) : null
-    if (!front) return ''
-    const pid = Number(o.msgSendInt(front, o.sel('processIdentifier')))
-    if (!Number.isFinite(pid) || pid <= 0) return ''
-
-    application = a.createApplication(pid)
+    application = frontmostApplication()
     if (!application) return ''
     window = attributeElement(application, 'AXFocusedWindow') ?? attributeElement(application, 'AXMainWindow')
     return window ? attributeString(window, 'AXTitle') : ''
@@ -291,6 +294,85 @@ export function focusedWindowTitle(): string {
     return ''
   } finally {
     release(window)
+    release(application)
+  }
+}
+
+/** The frontmost application's accessibility element. The caller must release it. */
+function frontmostApplication(): Ref {
+  const a = ax()
+  const o = objc()
+  if (!a || !o) return null
+  const workspace = o.getClass('NSWorkspace')
+  if (!workspace) return null
+  const shared = o.msgSend0(workspace, o.sel('sharedWorkspace'))
+  const front = shared ? o.msgSend0(shared, o.sel('frontmostApplication')) : null
+  if (!front) return null
+  const pid = Number(o.msgSendInt(front, o.sel('processIdentifier')))
+  if (!Number.isFinite(pid) || pid <= 0) return null
+  return a.createApplication(pid)
+}
+
+/**
+ * The two ways an app reports where a text range is drawn. Web content (Safari,
+ * Chromium) answers the text-marker pair; native text views answer the plain one.
+ */
+const SELECTION_BOUNDS: [range: string, bounds: string][] = [
+  ['AXSelectedTextMarkerRange', 'AXBoundsForTextMarkerRange'],
+  ['AXSelectedTextRange', 'AXBoundsForRange']
+]
+
+/** On-screen rectangle of the selected text in an element, when the app reports one. */
+function selectionRect(element: Ref): Rect | null {
+  const a = ax()
+  if (!a || !element) return null
+  for (const [rangeName, boundsName] of SELECTION_BOUNDS) {
+    const range = copyAttribute(element, rangeName)
+    if (!range) continue
+    const key = cfString(boundsName)
+    let value: Ref = null
+    try {
+      if (!key) continue
+      const out: Ref[] = [null]
+      if (a.copyParameterizedAttributeValue(element, key, range, out) !== 0) continue
+      value = out[0]
+      const rect = [{ x: 0, y: 0, width: 0, height: 0 }]
+      if (!value || !a.valueGetRect(value, kAXValueTypeCGRect, rect)) continue
+      // A caret with nothing selected reports an empty rectangle.
+      if (rect[0].width > 0 && rect[0].height > 0) return { ...rect[0] }
+    } catch {
+      // An app that mishandles the question is the same as one that cannot answer.
+    } finally {
+      release(value)
+      release(key)
+      release(range)
+    }
+  }
+  return null
+}
+
+/**
+ * Where the frontmost app's selection is on screen, or its focused window when the
+ * app does not report selection bounds (terminals and many Electron apps do not).
+ */
+export function focusedAnchor(): { kind: 'selection' | 'window'; rect: Rect } | null {
+  let application: Ref = null
+  let focused: Ref = null
+  let window: Ref = null
+  try {
+    application = frontmostApplication()
+    if (!application) return null
+    focused = attributeElement(application, 'AXFocusedUIElement')
+    const selection = selectionRect(focused)
+    if (selection) return { kind: 'selection', rect: selection }
+    window = attributeElement(application, 'AXFocusedWindow') ?? attributeElement(application, 'AXMainWindow')
+    const rect = elementRect(window)
+    return rect ? { kind: 'window', rect } : null
+  } catch {
+    return null
+  } finally {
+    release(window)
+    release(focused)
     release(application)
   }
 }

@@ -26,6 +26,23 @@ export interface Point {
   y: number
 }
 
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/**
+ * Where the user's attention is: the selected text when the focused app will say
+ * where it drew it, otherwise the focused window as a whole.
+ */
+export interface FocusAnchor {
+  kind: 'selection' | 'window'
+  /** Physical screen pixels, top-left origin — the same space as cursorPosition. */
+  rect: Rect
+}
+
 export interface ButtonState {
   /** Whether the left mouse button is held right now. */
   down: boolean
@@ -76,6 +93,13 @@ export interface NativeBridge {
 
   /** Pointer position in physical screen pixels. (0,0) when unavailable. */
   cursorPosition(): Point
+
+  /**
+   * Where the selection (or failing that the focused window) is on screen, so the
+   * popup can open on that display even when the pointer rests on another one.
+   * Null when the OS will not say.
+   */
+  focusAnchor(): FocusAnchor | null
 
   /**
    * Stop a window from ever taking focus, and confirm it stuck.
