@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs'
 import { IPC, SETTINGS_API_VERSION, type AppConfig, type SecretId } from '../shared/types.js'
 import { createPopupWindow, hidePopup, resizePopup, hardenWebContents } from './popup.js'
 import { registerHotkeys, unregisterHotkeys, bindingsFor, checkAvailability } from './hotkeys.js'
+import { watchTerminalSelection } from './terminal-selection.js'
 import {
   synthesize,
   explainSelection,
@@ -267,6 +268,7 @@ function applyClickWatcher(): void {
 }
 
 function applyHotkeys(announce = true): void {
+  watchTerminalSelection(IS_MACOS && !hotkeysPaused && isAvailable())
   if (hotkeysPaused) {
     unregisterHotkeys()
     stopClickWatcher()
@@ -535,6 +537,7 @@ function registerIpc(): void {
 // --------------------------------------------------------------- shutdown
 
 app.on('will-quit', () => {
+  watchTerminalSelection(false)
   stopControlServer()
   unregisterHotkeys()
   stopClickWatcher()

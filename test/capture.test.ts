@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
+  down: false,
+  app: 'com.apple.Terminal',
   sequence: 1,
   payload: {} as Record<string, string>,
   copy: (_attempt: number): void => {},
@@ -37,7 +39,10 @@ vi.mock('electron', () => ({
     clear: vi.fn(() => { fixture.payload = {}; fixture.sequence++ })
   }
 }))
+vi.mock('../src/main/native/macos.js', () => ({ describeFocusedApp: () => fixture.app }))
 vi.mock('../src/main/native/index.js', () => ({
+  leftButtonState: () => ({ down: fixture.down }),
+  cursorPosition: () => ({ x: fixture.down ? 10 : 90, y: 20 }),
   isAvailable: () => true,
   clipboardSequence: () => fixture.sequence,
   sendCopy: vi.fn(() => { fixture.copy(sendCopy.mock.calls.length); return 4 })
@@ -46,6 +51,7 @@ vi.mock('../src/main/native/index.js', () => ({
 import { clipboard } from 'electron'
 import { sendCopy as nativeSendCopy } from '../src/main/native/index.js'
 import { captureSelection } from '../src/main/capture.js'
+import { watchTerminalSelection } from '../src/main/terminal-selection.js'
 
 const sendCopy = vi.mocked(nativeSendCopy)
 const original = {
@@ -75,7 +81,46 @@ beforeEach(() => {
   fixture.formatsFail = false
 })
 
-afterEach(() => { vi.useRealTimers() })
+afterEach(() => {
+  watchTerminalSelection(false)
+  fixture.app = 'com.apple.Terminal'
+  vi.useRealTimers()
+})
+
+describe('OpenCode copy on selection', () => {
+  function drag(): void {
+    watchTerminalSelection(true)
+    fixture.down = true
+    vi.advanceTimersByTime(100)
+    fixture.down = false
+    vi.advanceTimersByTime(25)
+  }
+
+  it('translates the auto-copy without issuing another copy or rewriting the clipboard', async () => {
+    drag()
+    publish({ 'text/plain': 'OpenCode output' })
+    vi.advanceTimersByTime(1000)
+    expect(await captureSelection()).toMatchObject({ ok: true, text: 'OpenCode output' })
+    expect(sendCopy).not.toHaveBeenCalled()
+    expect(clipboard.write).not.toHaveBeenCalled()
+  })
+
+  it.each(['unchanged', 'late', 'replaced', 'expired', 'switched apps'])(
+    'does not translate unrelated clipboard data: %s', async (scenario) => {
+      drag()
+      if (scenario === 'late') vi.advanceTimersByTime(600)
+      if (scenario !== 'unchanged') publish({ 'text/plain': 'first' })
+      vi.advanceTimersByTime(100)
+      if (scenario === 'replaced') publish({ 'text/plain': 'second' })
+      if (scenario === 'expired') vi.advanceTimersByTime(9000)
+      if (scenario === 'switched apps') fixture.app = 'com.apple.Safari'
+      const pending = captureSelection(50)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(await pending).toMatchObject({ ok: false, reason: 'no-response' })
+      expect(clipboard.readText).not.toHaveBeenCalled()
+    }
+  )
+})
 
 describe('capturing selected text', () => {
   it('waits for text after the clipboard changes, without copying a second time', async () => {

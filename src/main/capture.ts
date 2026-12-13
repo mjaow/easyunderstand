@@ -13,6 +13,7 @@
 import { clipboard, ClipboardItem } from 'electron'
 import type { CaptureFailure, CaptureResult } from '../shared/types.js'
 import { clipboardSequence, sendCopy, isAvailable } from './native/index.js'
+import { takeTerminalSelection } from './terminal-selection.js'
 
 /**
  * How long to wait for the target app to respond to Ctrl+C before trying again.
@@ -157,6 +158,15 @@ export async function captureSelection(
 
   if (!isAvailable()) {
     return { ok: false, reason: 'no-response', elapsedMs: 0 }
+  }
+
+  const autoCopy = takeTerminalSelection()
+  if (autoCopy !== undefined) {
+    const result = await readCopiedText(timeoutMs)
+    const elapsedMs = Date.now() - started
+    if (clipboardSequence() !== autoCopy) return { ok: false, reason: 'no-response', elapsedMs }
+    if (!result.ok) return { ...result, elapsedMs }
+    return { ok: true, text: normalize(result.text), raw: keepShape(result.text), elapsedMs }
   }
 
   const snap = await snapshot()
