@@ -315,8 +315,7 @@ export function makeNonActivating(handle: Buffer): boolean {
   }
 }
 
-/** Only used to explain a failure — the focused app's name, if it has one. */
-export function describeFocusedApp(): string {
+export function describeFocusedApp(field: 'localizedName' | 'bundleIdentifier' = 'localizedName'): string {
   const o = objc()
   if (!o) return ''
   try {
@@ -324,7 +323,7 @@ export function describeFocusedApp(): string {
     if (!workspace) return ''
     const shared = o.msgSend0(workspace, o.sel('sharedWorkspace'))
     const application = shared ? o.msgSend0(shared, o.sel('frontmostApplication')) : null
-    const name = application ? o.msgSend0(application, o.sel('localizedName')) : null
+    const name = application ? o.msgSend0(application, o.sel(field)) : null
     return name ? cfStringToJs(name) : ''
   } catch {
     return ''
