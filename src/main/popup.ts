@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { IPC, type ExplainState } from '../shared/types.js'
 import { focusAnchor, makeNonActivating } from './native/index.js'
+import { joinApplicationSpaces } from './native/macos.js'
 import { screenToDipRect } from './coords.js'
 import { SCREEN_MARGIN, placeInWindow, placeNearPoint, placeNearSelection } from './popup-placement.js'
 
@@ -212,7 +213,11 @@ export function showPopup(state: ExplainState, reposition = true, nearSelection 
   win.webContents.send(IPC.popupStop)
   win.webContents.send(IPC.popupUpdate, { state })
 
-  if (!win.isVisible()) win.showInactive()
+  // A window can be visible in a different Space. Reorder on each new
+  // request, but leave streaming updates alone.
+  const present = process.platform === 'darwin' && reposition
+  if (present) joinApplicationSpaces(win.getNativeWindowHandle())
+  if (present || !win.isVisible()) win.showInactive()
   win.setAlwaysOnTop(true, 'screen-saver')
   registerEscape()
 }

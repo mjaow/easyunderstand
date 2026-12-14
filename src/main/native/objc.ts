@@ -22,6 +22,7 @@ interface ObjcBindings {
   sel: (name: string) => Ref
   msgSend0: (self: Ref, op: Ref) => Ref
   msgSendInt: (self: Ref, op: Ref) => number
+  msgSetUInt: (self: Ref, op: Ref, value: number) => void
   msgSendBool: (self: Ref, op: Ref, a: Ref) => boolean
   msgSendFlag: (self: Ref, op: Ref) => boolean
   /**
@@ -63,6 +64,7 @@ export function objc(): ObjcBindings | null {
       sel: runtime.func('sel_registerName', 'void *', ['str']),
       msgSend0: runtime.func('objc_msgSend', 'void *', ['void *', 'void *']),
       msgSendInt: runtime.func('objc_msgSend', 'int64', ['void *', 'void *']),
+      msgSetUInt: runtime.func('objc_msgSend', 'void', ['void *', 'void *', 'uint64']),
       msgSendBool: runtime.func('objc_msgSend', 'bool', ['void *', 'void *', 'void *']),
       msgSendFlag: runtime.func('objc_msgSend', 'bool', ['void *', 'void *']),
       msgSendAt: runtime.func('objc_msgSend', 'void *', ['intptr', 'void *']),

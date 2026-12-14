@@ -330,6 +330,29 @@ export function describeFocusedApp(field: 'localizedName' | 'bundleIdentifier' =
   }
 }
 
+/** Let the overlay join another app's full-screen Space or Stage Manager set. */
+export function joinApplicationSpaces(handle: Buffer): void {
+  const o = objc()
+  if (!o || handle.length < 8) return
+  try {
+    const window = o.msgSendAt(handle.readBigUInt64LE(0), o.sel('window'))
+    if (!window) return
+    const current = o.msgSendInt(window, o.sel('collectionBehavior'))
+    // NSWindowCollectionBehavior: each group of roles is mutually exclusive.
+    const moveToActiveSpace = 1 << 1
+    const fullScreenPrimaryOrNone = (1 << 7) | (1 << 9)
+    const primaryOrAuxiliary = (1 << 16) | (1 << 17)
+    const joinAllSpaces = 1 << 0
+    const fullScreenAuxiliary = 1 << 8
+    const joinAllApplications = 1 << 18 // macOS 13+
+    const flags = (current & ~(moveToActiveSpace | fullScreenPrimaryOrNone | primaryOrAuxiliary))
+      | joinAllSpaces | fullScreenAuxiliary | joinAllApplications
+    if (current !== flags) o.msgSetUInt(window, o.sel('setCollectionBehavior:'), flags)
+  } catch (err) {
+    console.error('[macos] could not configure popup Spaces:', err)
+  }
+}
+
 export function focusAnchor(): FocusAnchor | null {
   if (!IS_MACOS) return null
   try {
